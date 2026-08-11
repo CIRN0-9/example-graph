@@ -15,6 +15,7 @@ dist
 **/.eslintcache
 
 .env
+.env.docker
 .ipynb_checkpoints
 
 

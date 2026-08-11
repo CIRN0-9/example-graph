@@ -1,0 +1,55 @@
+services:
+  # ============================================================
+  # LangGraph Agent API Server
+  # ============================================================
+  langgraph-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: langgraph-agent-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.docker
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    # Linux 上容器访问宿主机的 Ollama 需要 extra_hosts
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 持久化 checkpointer 数据（对话状态）
+      - langgraph-checkpoint:/app/.langgraph_api
+    restart: unless-stopped
+    networks:
+      - langgraph-net
+
+  # ============================================================
+  # Qdrant 向量数据库
+  # ============================================================
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: langgraph-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - langgraph-net
+
+volumes:
+  qdrant-storage:
+    driver: local
+  langgraph-checkpoint:
+    driver: local
+
+networks:
+  langgraph-net:
+    driver: bridge

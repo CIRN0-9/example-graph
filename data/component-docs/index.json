@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://192.168.1.200:5000",
+  "entryPath": "/component/",
+  "totalVisited": 1,
+  "totalDocs": 1,
+  "totalErrors": 0,
+  "generatedAt": "2026-06-09T06:34:41.240Z",
+  "samplePaths": [
+    "/component/"
+  ],
+  "errors": []
+}
