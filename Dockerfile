@@ -13,13 +13,20 @@ WORKDIR /app
 # ---- 依赖安装阶段 ----
 FROM base AS deps
 
-# 覆盖 Docker Desktop 的内置代理，使用宿主机 Clash 代理
-ENV HTTP_PROXY=http://host.docker.internal:7890
-ENV HTTPS_PROXY=http://host.docker.internal:7890
+# 可选代理：通过 build arg 传入，不传则不走代理
+# 本地开发（有 Clash）：docker compose build --build-arg HTTP_PROXY=http://host.docker.internal:7890
+# 服务器部署：无需传参，自动直连
+ARG HTTP_PROXY=""
+ARG HTTPS_PROXY=""
+ENV HTTP_PROXY=${HTTP_PROXY}
+ENV HTTPS_PROXY=${HTTPS_PROXY}
 ENV NO_PROXY=localhost,127.0.0.1
 
 COPY package.json yarn.lock ./
 COPY .npmrc ./
+
+# 如果默认 registry 慢，可以用淘宝镜像加速
+# RUN yarn config set registry https://registry.npmmirror.com
 
 RUN yarn install --frozen-lockfile --production=false
 
@@ -49,6 +56,8 @@ COPY --from=builder /app/langgraph.json ./
 # 将 langgraph.json 中的 .ts 源码路径改为编译后的 .js 路径
 RUN sed -i 's|./src/agent/graph.ts|./dist/agent/graph.js|g' langgraph.json
 COPY --from=builder /app/data ./data
+COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/src/mcp-bridge ./src/mcp-bridge
 
 ENV NODE_ENV=production
 

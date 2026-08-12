@@ -2,6 +2,8 @@ services:
   # ============================================================
   # LangGraph Agent API Server
   # ============================================================
+  # 注意：Qdrant 和 Ollama 已在宿主机上独立运行，不再由 compose 管理。
+  # Agent 通过 host.docker.internal 访问它们。
   langgraph-api:
     build:
       context: .
@@ -11,10 +13,7 @@ services:
       - "8000:8000"
     env_file:
       - .env.docker
-    depends_on:
-      qdrant:
-        condition: service_healthy
-    # Linux 上容器访问宿主机的 Ollama 需要 extra_hosts
+    # Linux 上容器访问宿主机的 Ollama 和 Qdrant
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -25,28 +24,27 @@ services:
       - langgraph-net
 
   # ============================================================
-  # Qdrant 向量数据库
+  # MCP SSE Server（让 VS Code Copilot 零依赖连接）
   # ============================================================
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: langgraph-qdrant
+  mcp-sse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: langgraph-mcp-sse
     ports:
-      - "6333:6333"
-      - "6334:6334"
-    volumes:
-      - qdrant-storage:/qdrant/storage
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/6333' || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - "3001:3001"
+    command: ["node", "src/mcp-bridge/sse-server.js"]
+    environment:
+      - MCP_PORT=3001
+      - LANGGRAPH_API_URL=http://langgraph-api:8000
+      - LANGGRAPH_ASSISTANT_ID=agent
+    depends_on:
+      - langgraph-api
     restart: unless-stopped
     networks:
       - langgraph-net
 
 volumes:
-  qdrant-storage:
-    driver: local
   langgraph-checkpoint:
     driver: local
 

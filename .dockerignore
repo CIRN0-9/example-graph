@@ -12,7 +12,6 @@ src/type-gymnastics.ts
 src/type-gymnastics.answers.ts
 src/test-chat/
 docs-repo/
-scripts/
 static/
 .langgraph_api/
 .codespellignore

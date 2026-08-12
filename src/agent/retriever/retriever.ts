@@ -89,13 +89,3 @@ export const searchComponentDocs = tool(
     }),
   },
 );
-
-// 18. 实现 KebabCase<S>，将驼峰字符串转为 kebab-case
-type isUpper<S extends string> =
-  S extends Uppercase<S> ? (S extends Lowercase<S> ? false : true) : false;
-
-type KebabCase<S extends string> = S;
-
-// 测试
-type TestKebabCase = KebabCase<"FooBarBaz">;
-// 期望: 'foo-bar-baz'
